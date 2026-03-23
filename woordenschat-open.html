@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Woordenschat — Open Vragen</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #faf8f4;
+    --card-bg: #ffffff;
+    --text: #1a1814;
+    --text-muted: #7a7570;
+    --accent: #2d5a27;
+    --accent-light: #e8f5e5;
+    --accent-mid: #4a8c42;
+    --border: #e2ded8;
+    --correct: #1a5c2a;
+    --correct-bg: #eaf6ec;
+    --wrong: #9b2c2c;
+    --wrong-bg: #fef2f2;
+    --almost: #7a4f00;
+    --almost-bg: #fef9ec;
+    --input-border: #c8c4bc;
+    --number-bg: #f0ede8;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-weight: 300;
+  }
+
+  .progress-bar {
+    max-width: 680px;
+    margin: 0 auto 2rem;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .card {
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 2rem;
+  }
+
+  .category-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-light);
+    border-radius: 20px;
+    padding: 4px 12px;
+    margin-bottom: 1.2rem;
+  }
+
+  .question {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.2rem, 3vw, 1.55rem);
+    font-weight: 400;
+    line-height: 1.45;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .question .blank {
+    display: inline-block;
+    min-width: 80px;
+    border-bottom: 2.5px solid var(--accent);
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 0.75rem;
+  }
+
+  #answerInput {
+    flex: 1;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid var(--input-border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  #answerInput:focus {
+    border-color: var(--accent-mid);
+  }
+
+  #answerInput.correct-input {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+    color: var(--correct);
+  }
+
+  #answerInput.wrong-input {
+    border-color: var(--wrong);
+    background: var(--wrong-bg);
+    color: var(--wrong);
+  }
+
+  #answerInput.almost-input {
+    border-color: var(--almost);
+    background: var(--almost-bg);
+    color: var(--almost);
+  }
+
+  .btn-check {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.4rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-check:hover { background: var(--correct); }
+  .btn-check:disabled { background: var(--input-border); cursor: default; }
+
+  .hint-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    margin-bottom: 1rem;
+    display: inline-block;
+  }
+  .hint-toggle:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); }
+
+  .hint-box {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: var(--number-bg);
+    border-radius: 8px;
+    padding: 0.5rem 0.9rem;
+    margin-bottom: 1rem;
+    display: none;
+    font-style: italic;
+    letter-spacing: 0.15em;
+  }
+
+  .feedback {
+    margin-top: 1.2rem;
+    padding: 1rem 1.2rem;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.correct-fb { background: var(--correct-bg); border-left: 3px solid var(--correct); color: var(--correct); }
+  .feedback.wrong-fb { background: var(--wrong-bg); border-left: 3px solid var(--wrong); color: var(--wrong); }
+  .feedback.almost-fb { background: var(--almost-bg); border-left: 3px solid var(--almost); color: var(--almost); }
+
+  .feedback .fb-title { font-weight: 500; font-size: 1rem; margin-bottom: 0.25rem; }
+  .feedback .fb-meaning { color: var(--text); margin-top: 0.4rem; font-size: 0.9rem; }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.6rem;
+  }
+
+  .btn-next {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.6rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: none;
+  }
+  .btn-next:hover { background: var(--correct); }
+
+  .score-display {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+  .score-num { font-weight: 500; color: var(--text); }
+
+  .results {
+    max-width: 680px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .results-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 3rem 2rem;
+  }
+
+  .big-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 5rem;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .results-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    margin: 1rem 0 0.5rem;
+  }
+
+  .results-card p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin: 1.2rem 0 1.8rem;
+  }
+
+  .stat {
+    text-align: center;
+  }
+  .stat-num { font-size: 1.6rem; font-weight: 500; }
+  .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+  .stat.correct .stat-num { color: var(--correct); }
+  .stat.almost .stat-num { color: var(--almost); }
+  .stat.wrong .stat-num { color: var(--wrong); }
+
+  .restart-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.85rem 2.2rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .restart-btn:hover { background: var(--correct); }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141210;
+      --card-bg: #1e1c18;
+      --text: #f0ede8;
+      --text-muted: #8a8680;
+      --accent: #5aab52;
+      --accent-light: #162214;
+      --accent-mid: #4a8c42;
+      --border: #2e2c28;
+      --correct: #5aab52;
+      --correct-bg: #122010;
+      --wrong: #d16060;
+      --wrong-bg: #1f1010;
+      --almost: #c49a2a;
+      --almost-bg: #1e1800;
+      --input-border: #3e3c38;
+      --number-bg: #2a2820;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Woordenschat Quiz</h1>
+  <p>Open vragen — typ het juiste woord</p>
+</header>
+
+<div id="app"></div>
+
+<script>
+const allQuestions = [
+  { cat: "Werkwoord", zin: "Zich veel moeite ___", woord: "getroosten", meaning: "Zich inspannen / moeite doen voor iets" },
+  { cat: "Werkwoord", zin: "Iets uit de doeken ___", woord: "doen", meaning: "Iets uitleggen of onthullen" },
+  { cat: "Werkwoord", zin: "Overeenstemming over iets ___", woord: "bereiken", meaning: "Het eens worden over iets" },
+  { cat: "Werkwoord", zin: "Iemand van alle blaam ___", woord: "zuiveren", meaning: "Iemand vrijpleiten van schuld" },
+  { cat: "Werkwoord", zin: "De kwestie als afgedaan ___", woord: "beschouwen", meaning: "Iets als klaar/beëindigd zien" },
+  { cat: "Werkwoord", zin: "Een arts ___", woord: "consulteren", meaning: "Een dokter/deskundige raadplegen" },
+  { cat: "Werkwoord", zin: "De kosten over alle deelnemers ___", woord: "omslaan", meaning: "Kosten verdelen over een groep" },
+  { cat: "Werkwoord", zin: "Iemand iets euvel ___", woord: "duiden", meaning: "Iemand iets kwalijk nemen" },
+  { cat: "Werkwoord", zin: "Zij willen de onderhandelingen ___", woord: "opschorten", meaning: "Tijdelijk stilleggen/uitstellen" },
+  { cat: "Werkwoord", zin: "Zij wil hem voor die klus zien te ___", woord: "charteren", meaning: "Iemand inhuren voor een taak" },
+
+  { cat: "Voorzetsel", zin: "Een klacht ___ zich neerleggen", woord: "bij", meaning: "Een klacht accepteren, er vrede mee hebben" },
+  { cat: "Voorzetsel", zin: "Aarden ___ zijn vader", woord: "naar", meaning: "Lijken op iemand in gedrag/karakter" },
+  { cat: "Voorzetsel", zin: "Iets ___ geruchte vernemen", woord: "in", meaning: "Iets via geruchten horen" },
+  { cat: "Voorzetsel", zin: "___ zijn verplichtingen voldoen", woord: "aan", meaning: "Verplichtingen nakomen" },
+  { cat: "Voorzetsel", zin: "De goederen ___ rembours verzenden", woord: "onder", meaning: "Verzenden waarbij de ontvanger betaalt bij levering" },
+  { cat: "Voorzetsel", zin: "Iets ___ der minne schikken", woord: "in", meaning: "Iets in onderling overleg oplossen" },
+  { cat: "Voorzetsel", zin: "Rekening houden ___", woord: "met", meaning: "Iets in overweging nemen" },
+  { cat: "Voorzetsel", zin: "Er is hoop ___ een vergelijk", woord: "op", meaning: "Hoop dat er een oplossing komt" },
+  { cat: "Voorzetsel", zin: "Wij willen ___ een vergelijk komen", woord: "tot", meaning: "Een overeenkomst bereiken" },
+  { cat: "Voorzetsel", zin: "Dat ligt ___ de hand", woord: "voor", meaning: "Dat spreekt vanzelf / is logisch" },
+
+  { cat: "Vreemd woord", zin: "Abrupt einde betekent: ___", woord: "plotseling", meaning: "Abrupt = onverwacht, zonder waarschuwing stoppend" },
+  { cat: "Vreemd woord", zin: "Een absurde opvatting is een ___ opvatting", woord: "dwaze", meaning: "Absurd = belachelijk, onzinnig" },
+  { cat: "Vreemd woord", zin: "Een gratificatie is een extra ___", woord: "uitkering", meaning: "Gratificatie = financiële beloning bovenop het salaris" },
+  { cat: "Vreemd woord", zin: "Een geste is een ___", woord: "gebaar", meaning: "Geste = vriendelijk gebaar of daad" },
+  { cat: "Vreemd woord", zin: "Een interruptie is een ___", woord: "onderbreking", meaning: "Interruptie = het onderbreken van iemands betoog" },
+  { cat: "Vreemd woord", zin: "Een semester is een ___", woord: "halfjaar", meaning: "Semester = studieperiode van een half jaar" },
+  { cat: "Vreemd woord", zin: "Saneren betekent: gezond ___", woord: "maken", meaning: "Saneren = iets financieel of structureel gezond maken" },
+  { cat: "Vreemd woord", zin: "Een precaire toestand is een ___ toestand", woord: "onzekere", meaning: "Precair = onzeker, kwetsbaar, gevaarlijk evenwicht" },
+  { cat: "Vreemd woord", zin: "Een eminent geleerde is een ___ geleerde", woord: "voortreffelijke", meaning: "Eminent = uitzonderlijk goed, zeer vooraanstaand" },
+  { cat: "Vreemd woord", zin: "Cholerisch reageren is ___ reageren", woord: "heftig", meaning: "Cholerisch = driftig, opvliegend van karakter" },
+  { cat: "Vreemd woord", zin: "Een epiloog is een ___", woord: "slotrede", meaning: "Epiloog = afsluitende toespraak of nawoord" },
+  { cat: "Vreemd woord", zin: "Interventie betekent ___", woord: "tussenkomst", meaning: "Interventie = het ingrijpen van buitenaf" },
+  { cat: "Vreemd woord", zin: "Intrinsiek gemotiveerd is ___ gemotiveerd", woord: "innerlijk", meaning: "Intrinsiek = van nature, vanuit jezelf" },
+  { cat: "Vreemd woord", zin: "Irrelevant gegeven = niet van ___", woord: "belang", meaning: "Irrelevant = niet ter zake doend, onbelangrijk" },
+
+  { cat: "Zelfstandig naamwoord", zin: "Zich ___ geven van de gevolgen", woord: "rekenschap", meaning: "Zich bewust zijn van / verantwoording afleggen voor de gevolgen" },
+  { cat: "Zelfstandig naamwoord", zin: "Dit ligt in de ___ der verwachtingen", woord: "lijn", meaning: "Dit is te verwachten, past binnen wat verwacht wordt" },
+  { cat: "Zelfstandig naamwoord", zin: "Dit is daar bij ___ geschikt voor", woord: "uitstek", meaning: "Bij uitstek = uitzonderlijk goed geschikt" },
+  { cat: "Zelfstandig naamwoord", zin: "Dat behoeft geen ___", woord: "betoog", meaning: "Dat spreekt vanzelf, hoeft niet uitgelegd te worden" },
+  { cat: "Zelfstandig naamwoord", zin: "Iemand tegen zich in het ___ jagen", woord: "harnas", meaning: "Iemand boos/tegen je maken" },
+  { cat: "Zelfstandig naamwoord", zin: "Na rijp ___", woord: "beraad", meaning: "Na rijp beraad = na grondig nadenken" },
+  { cat: "Zelfstandig naamwoord", zin: "Iets in ___ trekken", woord: "twijfel", meaning: "Iets betwijfelen" },
+  { cat: "Zelfstandig naamwoord", zin: "Iemand onder ___ stellen", woord: "curatele", meaning: "Iemand onder toezicht stellen omdat hij/zij niet zelf kan beslissen" },
+  { cat: "Zelfstandig naamwoord", zin: "Ergens geen ___ mee nemen", woord: "genoegen", meaning: "Iets niet accepteren" },
+  { cat: "Zelfstandig naamwoord", zin: "Alle goede bedoelingen ten ___", woord: "spijt", meaning: "Ondanks alle goede bedoelingen toch een slechte uitkomst" },
+
+  { cat: "Voorzetsel", zin: "Iets ___ prijs stellen", woord: "op", meaning: "Iets op prijs stellen = iets waarderen" },
+  { cat: "Voorzetsel", zin: "Het leveren ___ kritiek", woord: "van", meaning: "Kritiek leveren op iets/iemand" },
+  { cat: "Voorzetsel", zin: "Genoegen ___ iets nemen", woord: "met", meaning: "Ergens mee instemmen, iets accepteren" },
+  { cat: "Voorzetsel", zin: "___ zijn wensen tegemoet komen", woord: "aan", meaning: "Aan iemands wensen voldoen" },
+  { cat: "Voorzetsel", zin: "___ een fiasco uitlopen", woord: "op", meaning: "Op een fiasco uitlopen = eindigen in mislukking" },
+  { cat: "Voorzetsel", zin: "Je ergens ___ onttrekken", woord: "aan", meaning: "Je ergens aan onttrekken = je ergens van afkeren/vermijden" },
+  { cat: "Voorzetsel", zin: "De hand ___ iets lichten", woord: "in", meaning: "De hand in iets lichten = iets wat minder nauw nemen" },
+  { cat: "Voorzetsel", zin: "Iets ___ benadering opgeven", woord: "bij", meaning: "Iets bij benadering = een schatting geven" },
+  { cat: "Voorzetsel", zin: "Dat staat niet ___ verhouding tot de prijs", woord: "in", meaning: "Niet in verhouding staan = niet evenredig/eerlijk zijn" },
+  { cat: "Voorzetsel", zin: "Protest aantekenen ___", woord: "tegen", meaning: "Protest aantekenen tegen iets = officieel bezwaar maken" },
+
+  { cat: "Vreemd woord", zin: "Een catastrofe is een grote ___", woord: "ramp", meaning: "Catastrofe = grote ramp of rampspoed" },
+  { cat: "Vreemd woord", zin: "Memoreren betekent in herinnering ___", woord: "brengen", meaning: "Memoreren = nog eens noemen, in herinnering brengen" },
+  { cat: "Vreemd woord", zin: "Een reproductie is een ___", woord: "nabootsing", meaning: "Reproductie = kopie van het origineel" },
+  { cat: "Vreemd woord", zin: "Een debacle is een grote ___", woord: "mislukking", meaning: "Debacle = grote mislukking of fiasco" },
+  { cat: "Vreemd woord", zin: "Een recessie is een economische ___", woord: "teruggang", meaning: "Recessie = economische teruggang" },
+  { cat: "Vreemd woord", zin: "Egaliseren betekent gelijk ___", woord: "maken", meaning: "Egaliseren = vlak en gelijk maken" },
+  { cat: "Vreemd woord", zin: "Emolumenten zijn bijkomende ___", woord: "verdiensten", meaning: "Emolumenten = extra verdiensten naast het salaris" },
+  { cat: "Vreemd woord", zin: "Een gerenommeerd bedrijf staat ___ bekend", woord: "goed", meaning: "Gerenommeerd = een uitstekende reputatie hebben" },
+  { cat: "Vreemd woord", zin: "Acuut gevaar is ___ gevaar", woord: "plotseling", meaning: "Acuut = onmiddellijk, op dit moment dreigend" },
+  { cat: "Vreemd woord", zin: "Lucratief aanbod is een ___ aanbod", woord: "winstgevend", meaning: "Lucratief = veel geld opleverende, voordelig" },
+  { cat: "Vreemd woord", zin: "Progressieve partij is een ___ partij", woord: "vooruitstrevende", meaning: "Progressief = gericht op vernieuwing en verandering" },
+  { cat: "Vreemd woord", zin: "Fiducie betekent ___", woord: "vertrouwen", meaning: "Fiducie = vertrouwen (geen fiducie = twijfel)" },
+  { cat: "Vreemd woord", zin: "Authentiek betekent origineel en ___", woord: "echt", meaning: "Authentiek = het echte origineel, niet nagemaakt" },
+  { cat: "Vreemd woord", zin: "Objectief beoordelen is niet ___ beoordelen", woord: "eenzijdig", meaning: "Objectief = zonder vooroordelen, vanuit alle kanten bekijken" },
+  { cat: "Vreemd woord", zin: "Scepsis betekent ___", woord: "twijfel", meaning: "Scepsis = twijfel, wantrouwen" },
+  { cat: "Vreemd woord", zin: "Notoir betekent algemeen ___", woord: "bekend", meaning: "Notoir = algemeen bekend (vaak in negatieve zin)" },
+
+  { cat: "Voorzetsel", zin: "Melding maken ___", woord: "van", meaning: "Melding maken van iets = iets officieel melden/rapporteren" },
+  { cat: "Voorzetsel", zin: "Aandacht besteden ___", woord: "aan", meaning: "Aandacht besteden aan iets = ergens tijd en zorg aan geven" },
+  { cat: "Voorzetsel", zin: "Verwijzen ___", woord: "naar", meaning: "Verwijzen naar iets = iets aanwijzen of doorsturen" },
+  { cat: "Voorzetsel", zin: "Gebaat zijn ___", woord: "bij", meaning: "Gebaat zijn bij iets = voordeel hebben van iets" },
+  { cat: "Voorzetsel", zin: "Diep ___ de buidel tasten", woord: "in", meaning: "Diep in de buidel tasten = veel geld uitgeven" },
+  { cat: "Voorzetsel", zin: "Het gaat ons ___ de wind", woord: "voor", meaning: "Het gaat ons voor de wind = het gaat ons goed/voorspoedig" },
+  { cat: "Voorzetsel", zin: "___ geen beding akkoord gaan", woord: "onder", meaning: "Onder geen beding = absoluut niet, in geen geval" },
+  { cat: "Voorzetsel", zin: "___ de vingers zien", woord: "door", meaning: "Door de vingers zien = iets negeren/door de vingers kijken" },
+  { cat: "Voorzetsel", zin: "Iemand ___ een voetstuk plaatsen", woord: "op", meaning: "Iemand op een voetstuk plaatsen = iemand verheerlijken/idealiseren" },
+
+  { cat: "Uitdrukking", zin: "Weten waar Abraham de mosterd haalt = er alles van ___ (slim zijn)", woord: "weten", meaning: "Iemand die overal verstand van heeft" },
+  { cat: "Uitdrukking", zin: "Bakzeil halen = ___", woord: "toegeven", meaning: "Je standpunt laten varen, je gewonnen geven" },
+  { cat: "Uitdrukking", zin: "Zijn poot stijf houden = niet ___", woord: "toegeven", meaning: "Vasthouden aan je standpunt, niet zwichten" },
+  { cat: "Uitdrukking", zin: "Een ongelikte beer zijn = geen ___ hebben", woord: "manieren", meaning: "Iemand die zich onbeschaafd gedraagt" },
+  { cat: "Uitdrukking", zin: "Een kat in de zak kopen = iets ___ kopen", woord: "ongezien", meaning: "Iets kopen zonder te weten wat je krijgt" },
+  { cat: "Uitdrukking", zin: "Het hangt me de keel uit = ik ben er erg ___ van", woord: "moe", meaning: "Je bent iets volledig zat/beu" },
+  { cat: "Uitdrukking", zin: "Alles op één kaart zetten = alles op één mogelijkheid ___", woord: "inzetten", meaning: "Alles riskeren op één kans" },
+  { cat: "Uitdrukking", zin: "Over één kam scheren = iedereen ___ behandelen", woord: "hetzelfde", meaning: "Iedereen hetzelfde behandelen zonder onderscheid" },
+
+  { cat: "Werkwoord", zin: "Zich uit de naad ___", woord: "werken", meaning: "Zich enorm inspannen" },
+  { cat: "Werkwoord", zin: "Op zijn neus ___", woord: "kijken", meaning: "Bedrogen uitkomen, teleurgesteld zijn" },
+  { cat: "Werkwoord", zin: "Twee linkerhanden ___", woord: "hebben", meaning: "Nergens handig in zijn" },
+  { cat: "Werkwoord", zin: "Het hoofd boven water ___", woord: "houden", meaning: "Zich staande houden in moeilijke situaties" },
+  { cat: "Werkwoord", zin: "Over het hoofd ___", woord: "zien", meaning: "Iets niet opmerken, iets missen" },
+  { cat: "Werkwoord", zin: "Aan de kaak ___", woord: "stellen", meaning: "Iets openlijk bekritiseren/aanklagen" },
+  { cat: "Werkwoord", zin: "Zijn huid duur ___", woord: "verkopen", meaning: "Zich flink verweren voordat je het opgeeft" },
+
+  { cat: "Voorzetsel", zin: "___ je verlies berusten", woord: "in", meaning: "In je verlies berusten = je neerleggen bij een verlies" },
+  { cat: "Voorzetsel", zin: "Dit is ___ alle grond ontbloot", woord: "van", meaning: "Van alle grond ontbloot = nergens op gebaseerd, ongegrond" },
+  { cat: "Voorzetsel", zin: "Behept zijn ___ nare trekjes", woord: "met", meaning: "Behept zijn met = last hebben van, gekenmerkt worden door" },
+  { cat: "Voorzetsel", zin: "___ iemand te rade gaan", woord: "bij", meaning: "Bij iemand te rade gaan = iemand om advies vragen" },
+  { cat: "Voorzetsel", zin: "Iemand iets ___ het hart binden", woord: "op", meaning: "Iemand iets dringend aanraden" },
+  { cat: "Voorzetsel", zin: "Wij zullen dit toetsen ___ de feiten", woord: "aan", meaning: "Toetsen aan de feiten = vergelijken met de werkelijkheid" },
+  { cat: "Voorzetsel", zin: "Kun je dat ___ bewijzen staven?", woord: "met", meaning: "Met bewijzen staven = iets onderbouwen met bewijs" },
+  { cat: "Voorzetsel", zin: "De akte ___ de notaris verlijden", woord: "bij", meaning: "Bij de notaris verlijden = een akte officieel opmaken" },
+  { cat: "Voorzetsel", zin: "Iets ___ hogerhand beslissen", woord: "van", meaning: "Van hogerhand = door een hogere autoriteit/instantie" },
+  { cat: "Voorzetsel", zin: "Wij verwijzen ___ uw brief", woord: "naar", meaning: "Verwijzen naar = refereren aan iets eerder gezegd/geschreven" },
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function normalize(s) {
+  return s.trim().toLowerCase()
+    .replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i')
+    .replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u');
+}
+
+function makeHint(woord) {
+  const letters = woord.split('');
+  return letters.map((l, i) => {
+    if (i === 0) return l.toUpperCase();
+    if (l === ' ') return ' ';
+    return '_';
+  }).join(' ');
+}
+
+// Check if answer is close (within 1-2 typos)
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => i === 0 ? j : j === 0 ? i : 0));
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+    dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  }
+  return dp[m][n];
+}
+
+function checkSimilar(input, correct) {
+  const a = normalize(input), b = normalize(correct);
+  if (a === b) return 'correct';
+  // Also accept alternatives separated by /
+  const alts = correct.split('/').map(s => normalize(s.trim()));
+  if (alts.includes(a)) return 'correct';
+  // Check partial matches for compound answers
+  if (b.includes(' ')) {
+    const words = b.split(' ');
+    if (words.some(w => a === w && w.length > 3)) return 'almost';
+  }
+  const dist = levenshtein(a, b);
+  const threshold = b.length <= 4 ? 1 : b.length <= 8 ? 2 : 3;
+  if (dist <= threshold) return 'almost';
+  return 'wrong';
+}
+
+let questions = [];
+let current = 0;
+let score = 0;
+let almostCount = 0;
+let answered = false;
+let hintShown = false;
+
+function startQuiz() {
+  questions = shuffle(allQuestions);
+  current = 0; score = 0; almostCount = 0; answered = false; hintShown = false;
+  render();
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (current >= questions.length) { showResults(app); return; }
+  const q = questions[current];
+  const pct = Math.round((current / questions.length) * 100);
+  const hintText = makeHint(q.woord);
+
+  app.innerHTML = `
+    <div class="progress-bar">
+      <div class="progress-info">
+        <span>Vraag ${current + 1} van ${questions.length}</span>
+        <span>${pct}% klaar</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card">
+      <span class="category-badge">${q.cat}</span>
+      <p class="question">${q.zin.replace('___', '<span class="blank">___</span>')}</p>
+
+      <button class="hint-toggle" id="hintToggle" onclick="toggleHint()">💡 Toon hint</button>
+      <div class="hint-box" id="hintBox">${hintText}</div>
+
+      <div class="input-row">
+        <input type="text" id="answerInput" placeholder="Typ je antwoord hier..." autocomplete="off" autocorrect="off" spellcheck="false" />
+        <button class="btn-check" id="checkBtn" onclick="checkAnswer()">Controleer</button>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <div class="nav-row">
+        <span class="score-display">Score: <span class="score-num">${score}</span> / ${current}</span>
+        <button class="btn-next" id="nextBtn" onclick="nextQuestion()">
+          ${current + 1 === questions.length ? 'Resultaten bekijken →' : 'Volgende vraag →'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  const input = document.getElementById('answerInput');
+  input.focus();
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !answered) checkAnswer(); else if (e.key === 'Enter' && answered) nextQuestion(); });
+}
+
+function toggleHint() {
+  const box = document.getElementById('hintBox');
+  const btn = document.getElementById('hintToggle');
+  hintShown = !hintShown;
+  box.style.display = hintShown ? 'block' : 'none';
+  btn.textContent = hintShown ? '💡 Verberg hint' : '💡 Toon hint';
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const input = document.getElementById('answerInput');
+  const val = input.value.trim();
+  if (!val) return;
+
+  answered = true;
+  const q = questions[current];
+  const result = checkSimilar(val, q.woord);
+  const feedback = document.getElementById('feedback');
+  const checkBtn = document.getElementById('checkBtn');
+  checkBtn.disabled = true;
+
+  if (result === 'correct') {
+    score++;
+    input.className = 'correct-input';
+    feedback.className = 'feedback correct-fb';
+    feedback.innerHTML = `<p class="fb-title">✓ Correct!</p><p class="fb-meaning">${q.meaning}</p>`;
+  } else if (result === 'almost') {
+    almostCount++;
+    input.className = 'almost-input';
+    feedback.className = 'feedback almost-fb';
+    feedback.innerHTML = `<p class="fb-title">~ Bijna! Het goede antwoord is: <strong>${q.woord}</strong></p><p class="fb-meaning">${q.meaning}</p>`;
+  } else {
+    input.className = 'wrong-input';
+    feedback.className = 'feedback wrong-fb';
+    feedback.innerHTML = `<p class="fb-title">✗ Helaas. Het goede antwoord is: <strong>${q.woord}</strong></p><p class="fb-meaning">${q.meaning}</p>`;
+  }
+
+  feedback.style.display = 'block';
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQuestion() {
+  current++;
+  answered = false;
+  hintShown = false;
+  render();
+}
+
+function showResults(app) {
+  const total = questions.length;
+  const wrong = total - score - almostCount;
+  const pct = Math.round((score / total) * 100);
+  let msg, emoji;
+  if (pct >= 90) { msg = "Uitstekend! Je woordenschat is indrukwekkend."; emoji = "🏆"; }
+  else if (pct >= 70) { msg = "Goed gedaan! Je kent de meeste woorden."; emoji = "👍"; }
+  else if (pct >= 50) { msg = "Aardig! Blijf oefenen en je haalt het zeker."; emoji = "💪"; }
+  else { msg = "Blijf oefenen — het komt goed!"; emoji = "📚"; }
+
+  app.innerHTML = `
+    <div class="results">
+      <div class="results-card">
+        <div style="font-size:3rem;margin-bottom:0.5rem;">${emoji}</div>
+        <div class="big-score">${pct}%</div>
+        <h2>${score} van de ${total} goed</h2>
+        <p>${msg}</p>
+        <div class="stats-row">
+          <div class="stat correct"><div class="stat-num">${score}</div><div class="stat-label">Goed</div></div>
+          <div class="stat almost"><div class="stat-num">${almostCount}</div><div class="stat-label">Bijna goed</div></div>
+          <div class="stat wrong"><div class="stat-num">${wrong}</div><div class="stat-label">Fout</div></div>
+        </div>
+        <button class="restart-btn" onclick="startQuiz()">Opnieuw spelen</button>
+      </div>
+    </div>
+  `;
+}
+
+startQuiz();
+</script>
+</body>
+</html>
